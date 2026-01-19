@@ -1,0 +1,22 @@
+{
+  "name": "js-upgrade-analyzer",
+  "version": "0.0.1",
+  "type": "module",
+  "bin": {
+    "js-upgrade-analyzer": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && cpx \"prompts/**/*\" dist/prompts",
+    "dev": "tsx src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.6.1",
+    "cpx": "^1.5.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@google/genai": "^1.33.0",
+    "ts-morph": "^27.0.0",
+    "zod": "^4.1.11"
+  }
+}

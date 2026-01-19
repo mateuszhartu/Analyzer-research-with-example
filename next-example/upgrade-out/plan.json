@@ -1,0 +1,133 @@
+{
+  "overview": "This migration plan outlines the process of upgrading the `next` package from version `12.1.4` to `16.1.3` in your project `C:\\Users\\mateu\\Desktop\\playground\\next-example`. This is a significant upgrade spanning multiple major versions (Next.js 13, 14, 15, and 16). The upgrade will bring critical security fixes, performance enhancements, and access to new features like the React Server Components-based `app` router, improved `next/image`, and React 19 integration.\n\nThe primary focus of this plan is to safely upgrade Next.js while maintaining the existing `pages` directory architecture. Adopting the new `app` directory, while highly recommended for future development, is considered a separate, follow-up architectural refactoring and is not a mandatory part of this immediate migration plan. Key breaking changes involve the `next/image` component, `next/font` package integration, and the requirement of React 19. Extensive testing is crucial at each stage.",
+  "effort": {
+    "bucket": "L",
+    "rationale": "This is a 'Large' migration effort due to several factors:\n1.  **Multiple Major Version Jumps:** Upgrading from 12.1.4 to 16.1.3 involves traversing Next.js 13, 14, 15, and 16, each introducing significant breaking changes.\n2.  **`app` Directory Introduction:** Next.js 13 introduced the `app` directory, a fundamentally different routing and data fetching paradigm. While not mandating immediate adoption, understanding its implications and ensuring `pages` compatibility is key.\n3.  **`next/image` Rewrite:** The `next/image` component underwent a major architectural change in Next.js 13, requiring prop adjustments (`layout` removal) across the codebase.\n4.  **React 19 Requirement:** Next.js 15 mandates React 19, which can introduce compatibility issues with existing components or third-party libraries, requiring thorough review and testing.\n5.  **Data Fetching Changes:** While existing `getServerSideProps`, `getStaticProps` in `pages` will continue to work, awareness of the new `app` directory data fetching is necessary if any partial migration is considered or if existing patterns exhibit unexpected behavior.\n6.  **Critical Vulnerability Fixes:** The presence of multiple high-severity vulnerabilities fixed by this upgrade necessitates rigorous testing, particularly around middleware, image optimization, and authorization flows, to ensure the fixes are correctly applied and no regressions are introduced.\n\nAnticipate significant code changes, extensive testing, and potential debugging over more than 8 hours."
+  },
+  "orderedSteps": [
+    {
+      "toVersion": "12.1.4 -> 13.5.6",
+      "why": "This step introduces Next.js 13 features and breaking changes, notably the `app` directory (which we will avoid immediate full adoption of), the `next/image` rewrite, and `next/font` integration. Version 13.5.6 is chosen as a stable intermediate target to consolidate Next.js 13 changes before moving to 14. This version also fixes several vulnerabilities affecting Next.js 13.x."
+    },
+    {
+      "toVersion": "13.5.6 -> 14.2.3",
+      "why": "This step upgrades to Next.js 14, which stabilizes Server Actions and introduces Partial Prerendering. Version 14.2.3 is chosen to incorporate several critical vulnerability fixes specific to Next.js 14.x (GHSA-4342-x723-ch2f, GHSA-7gfc-8cq8-jh5f, GHSA-g5qg-72qw-gw5v, GHSA-g77x-44xx-532m, GHSA-qpjv-v59x-3qc4, GHSA-xv57-4mr9-wg8v)."
+    },
+    {
+      "toVersion": "14.2.3 -> 15.0.0-rc.0",
+      "why": "Next.js 15 requires React 19 and introduces further architectural changes like the removal of `next/og` and stricter `use client` enforcement. Using the release candidate ensures we address these breaking changes before the final leap to 16, which builds on 15's foundation."
+    },
+    {
+      "toVersion": "15.0.0-rc.0 -> 16.1.3",
+      "why": "This is the final jump to the target version, integrating any last-minute changes or bug fixes from the 15.x stable release and then to the target 16.1.3."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Update core dependencies.",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T2",
+      "title": "Address `next/image` component rewrite (NEXT13-BC-NEXT-IMAGE-REWRITE).",
+      "acceptanceCriteria": "",
+      "criticalAttention": true
+    },
+    {
+      "id": "T3",
+      "title": "Migrate from `@next/font` to `next/font` (NEXT13-BC-NEXT-FONT-PACKAGE-REMOVAL).",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T4",
+      "title": "Simplify `next/link` component usage (Non-breaking highlight).",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T5",
+      "title": "Update `next` to `14.2.3`.",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T6",
+      "title": "Review Server Actions stabilization (NEXT14-BC-SERVER-ACTIONS-STABILIZATION).",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T7",
+      "title": "Update `next` to `15.0.0-rc.0` and React to `^19.0.0`.",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T8",
+      "title": "Replace `next/og` usage with `ImageResponse` (NEXT15-BC-NEXT-OG-REMOVAL).",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T9",
+      "title": "Ensure `use client` strictness compliance (NEXT15-BC-USE-CLIENT-STRICTNESS).",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T10",
+      "title": "Update `next` to `16.1.3`.",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    },
+    {
+      "id": "T11",
+      "title": "Perform a full functional regression test.",
+      "acceptanceCriteria": "",
+      "criticalAttention": false
+    }
+  ],
+  "checks": [
+    "npm install",
+    "npm run build",
+    "npm run lint",
+    "npm test",
+    "npm run dev -- -p 3000",
+    "\n# Open http://localhost:3000 in your browser and manually verify:\n# 1. All existing pages (index, csr, isr, ssg, ssr) load correctly.\n# 2. Images are displayed without issues.\n# 3. Navigation between pages works.\n# 4. API routes (e.g., /api/hello) return expected responses.\n# 5. Check browser console for any Next.js or React warnings/errors."
+  ],
+  "edgeCases": [
+    {
+      "scenario": "Existing middleware breaks or has altered behavior.",
+      "reason": "Next.js middleware has undergone several refinements and has been subject to security vulnerabilities (`GHSA-4342-x723-ch2f`, `GHSA-f82v-jwr5-mffw`). Existing middleware logic, especially redirect handling or authorization, might behave differently.",
+      "recommendation": "Thoroughly test all middleware functionality, paying close attention to redirect paths, authentication/authorization flows, and edge cases. Review Next.js documentation for any changes to middleware APIs or configuration options since version 12."
+    },
+    {
+      "scenario": "Image optimization service/CDN integration issues after `next/image` rewrite.",
+      "reason": "The `next/image` component was re-architected, and several vulnerabilities (`GHSA-g5qg-72qw-gw5v`, `GHSA-g77x-44xx-532m`, `GHSA-xv57-4mr9-wg8v`) were found in the image optimization API. While the plan covers prop changes, integration with custom image loaders or external CDNs might require specific configuration updates.",
+      "recommendation": "Beyond verifying image rendering, check network requests for image assets to ensure they are being optimized and served correctly by the Next.js image optimizer or integrated CDN. Monitor logs for any image-related errors in production."
+    },
+    {
+      "scenario": "Unexpected side effects or re-renders due to React 19 or React Compiler.",
+      "reason": "Next.js 15 requires React 19. If the optional React Compiler is enabled (not covered in tasks, but a possibility), or if components do not strictly adhere to React's rules (e.g., mutable state outside of hooks, unstable references), React 19's internal changes or the compiler's optimizations can expose hidden bugs or cause unexpected behavior.",
+      "recommendation": "After upgrading to React 19, perform extensive testing, especially for complex components with intricate state logic or animations. Enable React DevTools and profile component renders to identify any unexpected re-renders. If considering enabling the React Compiler, do so in a separate branch with dedicated performance and regression testing."
+    },
+    {
+      "scenario": "Third-party libraries that rely on older Next.js or React internals break.",
+      "reason": "Many community packages might have peer dependency issues or rely on internal Next.js/React APIs that changed across these major versions. This is common for UI libraries, analytics integrations, or custom rendering solutions.",
+      "recommendation": "Review the `package.json` for all third-party dependencies. Check their GitHub repositories or documentation for compatibility with Next.js 16 and React 19. Update any outdated dependencies to their latest compatible versions. If a package is incompatible, identify alternatives or consider temporary workarounds."
+    },
+    {
+      "scenario": "Performance regressions during build or runtime.",
+      "reason": "While Next.js aims for performance improvements, large upgrades can sometimes introduce regressions due to changes in bundling, asset optimization, or new features like React Server Components' overhead if accidentally misused.",
+      "recommendation": "Establish baseline performance metrics (build times, page load times, Lighthouse scores) before the upgrade. After the upgrade, re-run these measurements to identify any significant regressions. Use Next.js analytics dashboard (if applicable) and browser performance tools to pinpoint bottlenecks."
+    },
+    {
+      "scenario": "Custom webpack/babel configurations break.",
+      "reason": "If `next.config.js` contains custom webpack or Babel configurations (e.g., for specific loaders, plugins, or experimental features), these can become incompatible with newer Next.js versions which might use different internal setups or updated versions of these tools.",
+      "recommendation": "Carefully review `next.config.js` for any `webpack` or `transpilePackages` options. Test these configurations thoroughly. Consult Next.js 13, 14, 15, and 16 migration guides for changes related to custom build configurations. If issues arise, try simplifying the `next.config.js` and reintroducing custom rules incrementally."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "role": "system",
+    "content": "You score migration risk given usage stats for a package. Think about API surface vs breaking sections. Output ONLY JSON UsageRiskSummary."
+  },
+  {
+    "role": "user",
+    "content": "{\n  \"package\": \"next\",\n  \"stats\": {\n    \"files\": 142,\n    \"imports\": [\n      {\n        \"file\": \"src/components/Hero.tsx\",\n        \"specifiers\": [\n          \"Image\"\n        ]\n      }\n    ],\n    \"symbols\": [\n      {\n        \"name\": \"Image\",\n        \"refCount\": 34,\n        \"kind\": \"class\"\n      }\n    ],\n    \"frameworkTouchpoints\": [\n      \"next.config.js\"\n    ]\n  }\n}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\n  \"riskScore\": 0.58,\n  \"affectedFilesEstimate\": 0.12,\n  \"hotspots\": [\n    {\n      \"pattern\": \"Image component usage\",\n      \"whyRisky\": \"Loader behavior changed in 13.x; custom loaders may break\",\n      \"exampleFile\": \"src/components/Hero.tsx\"\n    }\n  ]\n}"
+  },
+  {
+    "role": "user",
+    "content": "{\n  \"package\": \"next\",\n  \"stats\": {\n    \"files\": 11,\n    \"imports\": [\n      {\n        \"file\": \"C:/Users/mateu/Desktop/playground/next-example/pages/csr.tsx\",\n        \"specifiers\": [\n          \"NextPage\"\n        ]\n      },\n      {\n        \"file\": \"C:/Users/mateu/Desktop/playground/next-example/pages/index.tsx\",\n        \"specifiers\": [\n          \"NextPage\"\n        ]\n      },\n      {\n        \"file\": \"C:/Users/mateu/Desktop/playground/next-example/pages/isr.tsx\",\n        \"specifiers\": [\n          \"GetStaticProps\",\n          \"NextPage\"\n        ]\n      },\n      {\n        \"file\": \"C:/Users/mateu/Desktop/playground/next-example/pages/ssg.tsx\",\n        \"specifiers\": [\n          \"GetStaticProps\",\n          \"NextPage\"\n        ]\n      },\n      {\n        \"file\": \"C:/Users/mateu/Desktop/playground/next-example/pages/ssr.tsx\",\n        \"specifiers\": [\n          \"GetServerSideProps\",\n          \"NextPage\"\n        ]\n      },\n      {\n        \"file\": \"C:/Users/mateu/Desktop/playground/next-example/pages/api/hello.ts\",\n        \"specifiers\": [\n          \"NextApiRequest\",\n          \"NextApiResponse\"\n        ]\n      }\n    ],\n    \"symbols\": [\n      {\n        \"name\": \"next/*\",\n        \"refCount\": 10,\n        \"kind\": \"other\"\n      }\n    ],\n    \"frameworkTouchpoints\": []\n  }\n}"
+  }
+]

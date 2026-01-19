@@ -1,0 +1,29 @@
+{
+  "schema": "UsageRiskSummary",
+  "system": "You score migration risk given usage stats for a package. Think about API surface vs breaking sections. Output ONLY JSON UsageRiskSummary.",
+  "examples": [
+    {
+      "input": {
+        "package": "next",
+        "stats": {
+          "files": 142,
+          "imports": [{ "file": "src/components/Hero.tsx", "specifiers": ["Image"] }],
+          "symbols": [{ "name": "Image", "refCount": 34, "kind": "class" }],
+          "frameworkTouchpoints": ["next.config.js"]
+        }
+      },
+      "output": {
+        "riskScore": 0.58,
+        "affectedFilesEstimate": 0.12,
+        "hotspots": [
+          {
+            "pattern": "Image component usage",
+            "whyRisky": "Loader behavior changed in 13.x; custom loaders may break",
+            "exampleFile": "src/components/Hero.tsx"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "Be conservative when info is insufficient."
+}

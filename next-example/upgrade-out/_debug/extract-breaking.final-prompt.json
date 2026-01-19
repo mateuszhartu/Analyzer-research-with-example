@@ -1,0 +1,12 @@
+{
+  "provider": "google",
+  "timestamp": "2026-01-18T14:20:29.957Z",
+  "system": "You are an expert at analyzing release notes and documentation for JavaScript/TypeScript packages.\n\nYour task is to carefully analyze the release notes for next, comparing version 12.1.4 to version 16.1.3.\n\nFocus on:\n1. Identifying ALL breaking changes that could affect existing code\n2. API changes, deprecations, and removals\n3. Configuration changes that require manual intervention\n4. Behavioral changes that could cause runtime issues\n5. Migration steps mentioned in the release notes\n\nFor each breaking change, provide:\n- A clear, specific ID\n- A concise summary of what changed\n- The impact area (e.g., \"API\", \"Config\", \"Build\", \"Runtime\")\n- Severity level (low/medium/high)\n- Migration hints if available in the notes\n\nAlso capture non-breaking highlights like new features, performance improvements, and bug fixes that are worth noting.\n\nOutput JSON matching BreakingChangesExtract: {breakingChanges[], nonBreakingHighlights[]}.\nAvoid inventing items; if unsure, keep arrays small.",
+  "input": {
+    "package": "next",
+    "repoUrl": "https://github.com/vercel/next.js",
+    "fromVersion": "12.1.4",
+    "toVersion": "16.1.3",
+    "notes": "Changes for next 12.1.4→16.1.3\n- Examine major/minor releases between these versions.\n- Look for \"BREAKING\", \"Migration\", \"Deprecation\" sections in changelogs or GitHub Releases.\n"
+  }
+}

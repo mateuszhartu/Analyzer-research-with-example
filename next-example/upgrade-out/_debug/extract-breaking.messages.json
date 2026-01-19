@@ -1,0 +1,18 @@
+[
+  {
+    "role": "system",
+    "content": "You analyze release notes between two versions of a JS package. Return ONLY JSON that matches BreakingChangesExtract. If unsure, omit."
+  },
+  {
+    "role": "user",
+    "content": "{\n  \"package\": \"eslint\",\n  \"repoUrl\": \"https://github.com/eslint/eslint\",\n  \"fromVersion\": \"8.57.0\",\n  \"toVersion\": \"9.2.0\",\n  \"notes\": \"## v9.0.0\\nBREAKING CHANGE: dropped Node <18 support\"\n}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\n  \"breakingChanges\": [\n    {\n      \"id\": \"eslint-9-node18\",\n      \"summary\": \"ESLint 9 requires Node 18+.\",\n      \"impactArea\": \"Runtime\",\n      \"severity\": \"high\",\n      \"versions\": {\n        \"introducedIn\": \"9.0.0\"\n      },\n      \"migrationHints\": [\n        \"Upgrade Node to >=18 in CI\"\n      ],\n      \"evidence\": [\n        {\n          \"source\": \"https://github.com/eslint/eslint/releases/tag/v9.0.0\",\n          \"snippet\": \"dropped Node <18 support\"\n        }\n      ]\n    }\n  ],\n  \"nonBreakingHighlights\": []\n}"
+  },
+  {
+    "role": "user",
+    "content": "{\n  \"package\": \"next\",\n  \"repoUrl\": \"https://github.com/vercel/next.js\",\n  \"fromVersion\": \"12.1.4\",\n  \"toVersion\": \"16.1.3\",\n  \"notes\": \"Changes for next 12.1.4→16.1.3\\n- Examine major/minor releases between these versions.\\n- Look for \\\"BREAKING\\\", \\\"Migration\\\", \\\"Deprecation\\\" sections in changelogs or GitHub Releases.\\n\"\n}"
+  }
+]
