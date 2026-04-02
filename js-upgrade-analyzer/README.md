@@ -1,29 +1,6 @@
 # Universal JavaScript Dependency-Upgrade Assistant
 
-## Recent Improvements
-
-This tool has been recently enhanced with several key features:
-
-✅ **Multi-provider AI support** - Works with OpenAI, Google Gemini, Anthropic, and OpenAI-compatible APIs
-
-✅ **Enhanced migration planning** - AI generates comprehensive step-by-step migration tasks with:
-  - Clear acceptance criteria for each task
-  - Critical attention flags for high-risk changes
-  - Edge cases that require manual verification
-  - Package-specific recommendations
-
-✅ **Professional HTML reports** - Beautiful, easy-to-read reports with:
-  - Color-coded effort estimation badges
-  - Numbered migration steps
-  - Visual distinction for critical tasks
-  - Edge cases and manual verification sections
-
-✅ **Complete prompt transparency** - Full debugging support with:
-  - Final prompts sent to AI saved in `_debug/*.final-prompt.json`
-  - Raw AI responses before normalization
-  - Human-readable markdown versions of all prompts
-
-✅ **Flexible AI response handling** - Automatically normalizes different AI response formats, no strict JSON requirement
+A CLI assistant that analyzes the risk, effort, and impact of upgrading a single JavaScript/TypeScript dependency in a real-world codebase. It combines static analysis, vulnerability scanning, and LLM-based reasoning to produce a structured migration report.
 
 ---
 
@@ -54,7 +31,7 @@ The current implementation focuses on **per-package analysis** for a JS/TS repo 
 
 ## Installation
 
-This repo is currently wired as a Node CLI tool.
+The compiled output (`dist/`) is **not committed to the repository**. Every user builds the tool locally.
 
 1. **Install dependencies**:
 
@@ -62,21 +39,21 @@ This repo is currently wired as a Node CLI tool.
 npm install
 ```
 
-2. **Build the TypeScript sources** (if you plan to run from `dist/`):
+2. **Build the TypeScript sources**:
 
 ```bash
 npm run build
 ```
 
-You can run the CLI via `node` using the compiled entry point, or configure a `bin` entry in `package.json` and install it globally. A typical pattern is:
+This compiles `src/` into `dist/` and copies the prompt files into `dist/prompts/`.
+
+You can then run the CLI via `node`, or install it globally:
 
 ```bash
 npm install -g .
 ```
 
-which will expose the CLI name defined in `package.json` on your `$PATH`.
-
-> Note: this README describes the behavior of the implemented engine. The exact published package name / CLI command may differ depending on how you publish it.
+which exposes the `js-upgrade-analyzer` binary defined in `package.json` on your `$PATH`.
 
 ---
 
@@ -96,10 +73,10 @@ node dist/cli.js --pkg <package-name> [--to <target-version>] [--provider <provi
 
 - **`--provider <provider>` (optional)**  
   LLM provider identifier used by the LLM layer. Options:
-  - `openai` (default) - Requires `OPENAI_API_KEY` environment variable
-  - `anthropic` - Requires `ANTHROPIC_API_KEY` environment variable
-  - `google` - Uses Google Gemini (currently with hardcoded API key)
-  - `openai-compatible` - For OpenAI-compatible APIs (requires `OPENAI_API_KEY` and optionally `OPENAI_BASE_URL`)
+  - `openai` (default) — requires `OPENAI_API_KEY`
+  - `anthropic` — requires `ANTHROPIC_API_KEY`
+  - `google` — requires `GOOGLE_API_KEY`; uses the `gemini-2.5-flash` model
+  - `openai-compatible` — requires `OPENAI_API_KEY`; optionally set `OPENAI_BASE_URL` and `OPENAI_MODEL`
 
 The CLI automatically:
 
@@ -111,14 +88,9 @@ The CLI automatically:
 
 The tool checks for appropriate API keys based on the selected provider:
 
-- **For `--provider openai` or `--provider openai-compatible`:**  
-  `OPENAI_API_KEY` - OpenAI API key. Optionally set `OPENAI_BASE_URL` and `OPENAI_MODEL`.
-
-- **For `--provider anthropic`:**  
-  `ANTHROPIC_API_KEY` - Anthropic API key. Optionally set `ANTHROPIC_MODEL`.
-
-- **For `--provider google`:**  
-  Currently uses a hardcoded API key (for development/testing).
+- **`--provider openai` / `openai-compatible`:** `OPENAI_API_KEY` — optionally also `OPENAI_BASE_URL` and `OPENAI_MODEL`.
+- **`--provider anthropic`:** `ANTHROPIC_API_KEY` — optionally also `ANTHROPIC_MODEL`.
+- **`--provider google`:** `GOOGLE_API_KEY` — uses `gemini-2.5-flash`.
 
 If **no valid API key** is present for the chosen provider, the CLI:
 - Falls back to **prompt-spec debugging mode** (see below).
@@ -306,7 +278,7 @@ When AI is **disabled** (no valid API key), the pipeline still runs:
 - Writes the exact prompts it *would* have sent into `_debug/*.prompt.md` and `_debug/*.final-prompt.json`
 - Produces **stubbed plan outputs** so `plan.json`, `report.json`, and the Markdown/HTML reports are still generated
 
-The AI response format is flexible - the tool automatically normalizes different field names and structures to match the expected schema, making it compatible with various LLM outputs.
+The AI response format is flexible — the normalization layer in `src/llm/planner.ts` resolves different field names across providers (e.g. `verification`, `doneWhen`, `description` are all tried as fallbacks for `acceptanceCriteria`), so that task acceptance criteria are never silently lost even when models return non-standard JSON shapes. Raw responses are saved to `_debug/*.raw-response.json` before normalization for full auditability.
 
 ### 8. Report generation
 
@@ -363,8 +335,8 @@ Both reports are designed to be:
    # Using OpenAI (requires OPENAI_API_KEY)
    OPENAI_API_KEY=sk-... node dist/cli.js --pkg next --to 15.0.0 --provider openai
 
-   # Using Google Gemini
-   node dist/cli.js --pkg next --to 15.0.0 --provider google
+   # Using Google Gemini (requires GOOGLE_API_KEY)
+   GOOGLE_API_KEY=... node dist/cli.js --pkg next --to 15.0.0 --provider google
 
    # Using Anthropic (requires ANTHROPIC_API_KEY)
    ANTHROPIC_API_KEY=... node dist/cli.js --pkg next --to 15.0.0 --provider anthropic
@@ -398,9 +370,9 @@ Both reports are designed to be:
 - It relies on the **OSV.dev API**, which requires network access.
 - The deprecated-API rule set is intentionally small and mostly demonstrative.
 - Large monorepos may hit the configured node limit for the dependency graph; in that case, `truncated` will be `true` in `graph.json`.
-- AI responses are flexible and automatically normalized, but different LLM providers may produce varying quality of results.
-- The Google provider currently uses a hardcoded API key (intended for development/testing).
-- Edge cases identified by the AI are suggestions and should be verified based on your specific project requirements.
+- AI responses are automatically normalized, but response quality varies across providers.
+- Edge cases identified by the AI are suggestions and should be verified against your specific project.
+- The `dist/` directory is not committed — run `npm run build` before first use.
 
 ---
 

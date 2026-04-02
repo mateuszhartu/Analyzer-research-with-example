@@ -1,6 +1,30 @@
 import { GoogleGenAI } from "@google/genai";
 type Provider = "openai" | "anthropic" | "google" | "openai-compatible";
 
+type RawResponseMeta = {
+  provider: Provider;
+  schemaName: string;
+  timestamp: string;
+  text: string;
+  response: unknown;
+};
+
+type CallJSONOptions = {
+  onRawResponse?: (meta: RawResponseMeta) => void;
+};
+
+function parseJsonWithContext(jsonText: string, provider: Provider, schemaName: string): any {
+  try {
+    return JSON.parse(jsonText);
+  } catch (err: any) {
+    const msg = err?.message || "Unknown JSON parse error";
+    throw new Error(
+      `[${provider}] Failed to parse ${schemaName} JSON: ${msg}. ` +
+      `Inspect upgrade-out/_debug/*.raw-response.json for raw model output.`
+    );
+  }
+}
+
 function coerceToJsonText(text: string): string { 
   const t = (text ?? "").trim(); 
   // Strip ```json ... ``` or ``` ... ``` 
@@ -28,7 +52,8 @@ export async function callJSON(
   provider: Provider,
   system: string,
   user: unknown,
-  schemaName: string
+  schemaName: string,
+  opts: CallJSONOptions = {}
 ): Promise<any> {
   const payload = JSON.stringify(user);
 
@@ -60,12 +85,21 @@ export async function callJSON(
     }
     const j: any = await res.json();
     const content: string = j?.choices?.[0]?.message?.content ?? "{}";
-    return JSON.parse(content);
+    opts.onRawResponse?.({
+      provider,
+      schemaName,
+      timestamp: new Date().toISOString(),
+      text: content,
+      response: j
+    });
+    const jsonText = coerceToJsonText(content);
+    return parseJsonWithContext(jsonText, provider, schemaName);
   }
 
   if (provider === "anthropic") {
     const model = process.env.ANTHROPIC_MODEL || "claude-3-7-sonnet-latest";
     const key = process.env.ANTHROPIC_API_KEY || "";
+    const maxTokens = Number(process.env.ANTHROPIC_MAX_TOKENS || "4096");
 
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -76,7 +110,7 @@ export async function callJSON(
       },
       body: JSON.stringify({
         model,
-        max_tokens: 2000,
+        max_tokens: Number.isFinite(maxTokens) && maxTokens > 0 ? maxTokens : 4096,
         system: `${system}\nReturn ONLY JSON.`,
         messages: [{ role: "user", content: payload }]
       })
@@ -87,8 +121,30 @@ export async function callJSON(
       throw new Error(`Anthropic API error (${res.status}): ${body}`);
     }
     const j: any = await res.json();
-    const text: string = j?.content?.[0]?.text ?? "{}";
-    return JSON.parse(text);
+    const textBlocks: string = Array.isArray(j?.content)
+      ? j.content
+          .filter((part: any) => part?.type === "text" && typeof part?.text === "string")
+          .map((part: any) => part.text)
+          .join("\n")
+      : "";
+    const text: string = textBlocks || j?.content?.[0]?.text || "{}";
+    opts.onRawResponse?.({
+      provider,
+      schemaName,
+      timestamp: new Date().toISOString(),
+      text,
+      response: j
+    });
+
+    if (j?.stop_reason === "max_tokens") {
+      throw new Error(
+        `[anthropic] Output truncated at max_tokens=${Number.isFinite(maxTokens) && maxTokens > 0 ? maxTokens : 4096}. ` +
+        `Increase ANTHROPIC_MAX_TOKENS or reduce prompt/output size. Raw response saved in _debug.`
+      );
+    }
+
+    const jsonText = coerceToJsonText(text);
+    return parseJsonWithContext(jsonText, provider, schemaName);
   }
 
   if (provider === "google") {
@@ -103,8 +159,17 @@ export async function callJSON(
     })
 
     const txt: string = res?.text ?? "{}";
+    opts.onRawResponse?.({
+      provider,
+      schemaName,
+      timestamp: new Date().toISOString(),
+      text: txt,
+      response: {
+        text: txt
+      }
+    });
     const jsonText = coerceToJsonText(txt);
-    return JSON.parse(jsonText);
+    return parseJsonWithContext(jsonText, provider, schemaName);
   }
 
   throw new Error(`Unsupported provider: ${provider}`);

@@ -10,7 +10,7 @@ export async function extractBreakingLLM(provider: any, req: any, debugDir?: str
 Your task is to carefully analyze the release notes for ${input.package}, comparing version ${input.fromVersion} to version ${input.toVersion}.
 
 Focus on:
-1. Identifying ALL breaking changes that could affect existing code
+1. Identifying the most impactful breaking changes that could affect existing code
 2. API changes, deprecations, and removals
 3. Configuration changes that require manual intervention
 4. Behavioral changes that could cause runtime issues
@@ -26,7 +26,10 @@ For each breaking change, provide:
 Also capture non-breaking highlights like new features, performance improvements, and bug fixes that are worth noting.
 
 Output JSON matching BreakingChangesExtract: {breakingChanges[], nonBreakingHighlights[]}.
-Avoid inventing items; if unsure, keep arrays small.`;
+Limits:
+- breakingChanges: max 15 items
+- nonBreakingHighlights: max 10 short items
+Avoid inventing items; if unsure, keep arrays small and concise.`;
 
   // Save the final prompt being sent to AI
   if (debugDir) {
@@ -43,16 +46,16 @@ Avoid inventing items; if unsure, keep arrays small.`;
     );
   }
 
-  const raw = await callJSON(provider, system, input, "BreakingChangesExtract");
-  
-  // Save the raw AI response for debugging
-  if (debugDir) {
-    writeFileSync(
-      join(debugDir, "extract-breaking.raw-response.json"),
-      JSON.stringify(raw, null, 2),
-      "utf8"
-    );
-  }
+  const raw = await callJSON(provider, system, input, "BreakingChangesExtract", {
+    onRawResponse: (meta) => {
+      if (!debugDir) return;
+      writeFileSync(
+        join(debugDir, "extract-breaking.raw-response.json"),
+        JSON.stringify(meta, null, 2),
+        "utf8"
+      );
+    }
+  });
   
   // Normalize the response to match our schema
   const normalized: any = {
@@ -62,7 +65,7 @@ Avoid inventing items; if unsure, keep arrays small.`;
       impactArea: bc.impactArea || "",
       severity: normalizeSeverity(bc.severity),
       versions: bc.versions,
-      migrationHints: bc.migrationHints
+      migrationHints: bc.migrationHints ?? bc.migrationHint
     })),
     nonBreakingHighlights: raw.nonBreakingHighlights || []
   };

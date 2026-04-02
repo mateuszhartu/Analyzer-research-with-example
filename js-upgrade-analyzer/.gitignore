@@ -1,0 +1,19 @@
+# Compiled output – build it yourself with `npm run build`
+dist/
+
+# Runtime artifacts produced by the analyzer
+.dep-upgrade/
+upgrade-out/
+
+# Dependencies
+node_modules/
+
+# Environment / secrets
+.env
+.env.*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

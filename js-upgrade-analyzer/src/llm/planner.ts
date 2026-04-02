@@ -40,6 +40,14 @@ Your plan should include:
    - reason: why it's not covered in tasks
    - recommendation: how to check/handle it
 
+Output size limits (important):
+- Keep output concise and practical.
+- orderedSteps: max 5 items
+- tasks: max 12 items
+- checks: max 8 items
+- edgeCases: max 6 items
+- Keep each text field to 1 short sentence when possible.
+
 Be specific to the actual package being upgraded. Reference actual APIs, configuration files, and patterns from the usage data.
 
 Return ONLY valid JSON matching PlannerOutput schema.`;
@@ -59,16 +67,16 @@ Return ONLY valid JSON matching PlannerOutput schema.`;
     );
   }
 
-  const raw = await callJSON(provider, system, input, "PlannerOutput");
-  
-  // Save the raw AI response for debugging
-  if (debugDir) {
-    writeFileSync(
-      join(debugDir, "planner.raw-response.json"),
-      JSON.stringify(raw, null, 2),
-      "utf8"
-    );
-  }
+  const raw = await callJSON(provider, system, input, "PlannerOutput", {
+    onRawResponse: (meta) => {
+      if (!debugDir) return;
+      writeFileSync(
+        join(debugDir, "planner.raw-response.json"),
+        JSON.stringify(meta, null, 2),
+        "utf8"
+      );
+    }
+  });
   
   // Normalize the response to match our schema
   const normalized: any = {
@@ -104,12 +112,25 @@ Return ONLY valid JSON matching PlannerOutput schema.`;
         why: description
       };
     }),
-    tasks: (raw.tasks || raw.migrationTasks || []).map((t: any) => ({
-      id: t.id || "",
-      title: t.title || t.description || "",
-      acceptanceCriteria: t.acceptanceCriteria || "",
-      criticalAttention: t.criticalAttention || false
-    })),
+    tasks: (raw.tasks || raw.migrationTasks || []).map((t: any, index: number) => {
+      const title = t.title || t.description || `Task ${index + 1}`;
+      const acceptanceCriteria = firstNonEmpty([
+        t.acceptanceCriteria,
+        t.acceptance,
+        t.verification,
+        t.doneWhen,
+        t.successCriteria,
+        t.expectedOutcome,
+        t.description
+      ]) || `Task is completed and verified: ${title}.`;
+
+      return {
+        id: t.id || `T${index + 1}`,
+        title,
+        acceptanceCriteria,
+        criticalAttention: t.criticalAttention || false
+      };
+    }),
     checks: (raw.checks || raw.validationChecks || []).map((c: any) => {
       // Handle if checks is an array of objects with command/description
       if (typeof c === "object" && c !== null) {
@@ -149,5 +170,14 @@ function extractTargetVersion(versionRange: string): string {
   const versionMatch = versionRange.match(/([\d]+\.[\d]+(?:\.[\d]+)?)/);
   if (versionMatch) return versionMatch[1];
   
+  return "";
+}
+
+function firstNonEmpty(values: any[]): string {
+  for (const value of values) {
+    if (value === undefined || value === null) continue;
+    const text = String(value).trim();
+    if (text) return text;
+  }
   return "";
 }
